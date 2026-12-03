@@ -7,141 +7,295 @@
 <meta name="description" content="CooRuta conecta a conductores y pasajeros de tu comunidad que hacen el mismo recorrido para compartir los asientos libres y dividir el gasto del viaje.">
 <meta property="og:title" content="CooRuta — Viajes compartidos en Arequipa">
 <meta property="og:description" content="Tu ruta de cada día, compartida con tu comunidad.">
-<link rel="icon" href="/img/logo.png">
+<meta name="theme-color" content="#0A0D14">
+<link rel="icon" href="/img/logo.png?v=4ace58ea">
 <style>
-  :root { --fondo:#0A0D14; --fondo2:#111827; --panel:#182133; --borde:#28364E; --azul:#556FF7; --azul2:#8FA2FF; --cian:#72CAFF; --texto:#F2F4FA; --suave:#AEB8CF; --radio:16px; --gap:24px; }
+  :root { --fondo:#0A0D14; --fondo2:#0F1522; --panel:#151D2E; --borde:#28364E; --azul:#556FF7; --azul2:#8FA2FF; --texto:#F2F4FA; --suave:#AEB8CF; --radio:16px; --gap:24px; --cabecera:64px; }
   * { box-sizing:border-box; }
-  html { scroll-behavior:smooth; scroll-padding-top:84px; }
-  body { margin:0; background:var(--fondo); color:var(--texto); font-family:Inter, Roboto, system-ui, -apple-system, "Segoe UI", sans-serif; line-height:1.6; }
+  html { scroll-behavior:smooth; scroll-padding-top:calc(var(--cabecera) + 12px); -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--fondo); color:var(--texto); font-family:Inter, Roboto, system-ui, -apple-system, "Segoe UI", sans-serif; line-height:1.6; overflow-x:hidden; }
+  img { max-width:100%; }
   a { color:var(--azul2); }
-  .contenedor { max-width:1080px; margin:0 auto; padding:0 16px; }
-  header { position:sticky; top:0; z-index:50; padding:14px 0; background:rgba(10,13,20,.72); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border-bottom:1px solid transparent; transition:border-color .2s, background .2s; }
-  header.con-borde { border-bottom-color:var(--borde); background:rgba(10,13,20,.92); }
-  .barra { display:flex; align-items:center; justify-content:space-between; gap:16px; }
-  .marca { display:flex; align-items:center; gap:10px; font-weight:700; font-size:20px; color:var(--texto); text-decoration:none; }
+  :focus-visible { outline:2px solid var(--azul2); outline-offset:3px; border-radius:6px; }
+  .saltar { position:absolute; left:16px; top:-60px; z-index:100; padding:10px 16px; border-radius:12px; background:var(--azul); color:#fff; font-weight:600; text-decoration:none; }
+  .saltar:focus { top:12px; }
+  .contenedor { width:100%; max-width:1120px; margin:0 auto; padding:0 16px; }
+
+  /* Cabecera y menú */
+  header { position:sticky; top:0; z-index:50; background:rgba(10,13,20,.78); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border-bottom:1px solid transparent; transition:border-color .2s, background .2s; }
+  header.con-borde, header.abierto { border-bottom-color:var(--borde); background:rgba(10,13,20,.96); }
+  .barra { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:var(--cabecera); }
+  .marca { display:flex; align-items:center; min-height:44px; gap:10px; font-weight:700; font-size:20px; color:var(--texto); text-decoration:none; }
   .marca img { width:36px; height:36px; }
-  nav a { color:var(--suave); text-decoration:none; margin-left:18px; font-size:15px; }
-  .hero { padding:96px 16px 112px; display:grid; grid-template-columns:repeat(12,1fr); gap:var(--gap); align-items:center; }
-  .hero-texto { grid-column:1 / span 7; }
-  .hero .video-tel { grid-column:9 / span 4; justify-self:end; }
-  .hero h1 { font-size:clamp(38px, 5.6vw, 62px); line-height:1.08; margin:0 0 20px; letter-spacing:-1px; }
-  .hero p { color:var(--suave); font-size:19px; margin:0 0 36px; max-width:540px; }
-  .botones { display:flex; flex-wrap:wrap; gap:12px; }
-  .boton { display:inline-block; padding:14px 24px; border-radius:var(--radio); font-weight:700; text-decoration:none; }
-  .primario { background:linear-gradient(90deg,#7189FF,#556FF7,#3F55D9); color:#fff; }
-  .botones { align-items:center; gap:24px; }
-  .enlace { color:var(--azul2); font-weight:600; text-decoration:none; }
+  .nav-escritorio { display:flex; align-items:center; gap:4px; }
+  .nav-escritorio a { display:inline-flex; align-items:center; min-height:44px; padding:0 12px; color:var(--suave); text-decoration:none; font-size:15px; border-radius:12px; }
+  .nav-escritorio a:hover { color:var(--texto); }
+  .nav-escritorio .nav-descarga { margin-left:8px; color:var(--texto); border:1px solid var(--borde); padding:0 16px; }
+  .nav-escritorio .nav-descarga:hover { border-color:var(--azul); }
+  .menu-boton { display:none; width:44px; height:44px; align-items:center; justify-content:center; padding:0; border:1px solid var(--borde); border-radius:12px; background:transparent; color:var(--texto); cursor:pointer; }
+  .menu-boton .cerrar, .menu-boton[aria-expanded="true"] .abrir { display:none; }
+  .menu-boton[aria-expanded="true"] .cerrar { display:block; }
+  .menu-movil { border-top:1px solid var(--borde); padding:8px 16px 16px; }
+  .menu-movil[hidden] { display:none; }
+  .menu-movil a { display:flex; align-items:center; min-height:48px; padding:0 4px; color:var(--texto); text-decoration:none; font-size:17px; border-bottom:1px solid rgba(40,54,78,.6); }
+  .menu-movil a.boton { justify-content:center; margin-top:16px; border-bottom:0; }
+
+  /* Botones */
+  .boton { display:inline-flex; align-items:center; justify-content:center; gap:10px; min-height:52px; padding:0 24px; border-radius:12px; font-weight:600; font-size:16px; text-decoration:none; transition:background-color .15s; }
+  .primario { background:var(--azul); color:#fff; box-shadow:inset 0 1px 0 rgba(255,255,255,.14); }
+  .primario:hover { background:#6880FF; }
+  .enlace { display:inline-flex; align-items:center; min-height:44px; color:var(--azul2); font-weight:600; text-decoration:none; }
   .enlace:hover { text-decoration:underline; }
-  .hero .nota { color:var(--suave); font-size:14px; margin:20px 0 0; }
-  .telefono { justify-self:center; width:min(300px,80vw); border-radius:28px; border:1px solid var(--borde); box-shadow:0 20px 60px rgba(85,111,247,.25); }
-  .video-tel { position:relative; justify-self:center; width:min(290px,78vw); padding:9px; border-radius:50px; background:#05070c; box-shadow:0 0 0 2px #3b475f, 0 0 0 3px #10151f, 0 30px 80px rgba(85,111,247,.28); }
+
+  /* Portada */
+  .hero { display:grid; grid-template-columns:1fr; gap:36px; padding-top:32px; padding-bottom:56px; }
+  .hero h1 { font-size:clamp(32px, 3vw + 22px, 58px); line-height:1.08; letter-spacing:-.02em; margin:0 0 16px; }
+  .bajada { color:var(--suave); font-size:clamp(17px, .4vw + 15.5px, 19px); margin:0 0 28px; max-width:520px; }
+  .acciones { display:flex; flex-direction:column; align-items:stretch; gap:8px; }
+  .acciones .enlace { justify-content:center; }
+  .nota { color:var(--suave); font-size:14px; margin:14px 0 0; }
+  .hero-media { display:flex; flex-direction:column; align-items:center; gap:14px; }
+  .video-tel { position:relative; width:clamp(200px, 58vw, 240px); padding:8px; border-radius:46px; background:#05070c; box-shadow:0 0 0 2px #3b475f, 0 0 0 3px #10151f, 0 24px 60px rgba(85,111,247,.12); }
   .video-tel::before, .video-tel::after { content:""; position:absolute; right:-5px; width:3px; border-radius:0 2px 2px 0; background:#3b475f; }
   .video-tel::before { top:20%; height:8%; }
   .video-tel::after { top:32%; height:14%; }
-  .pantalla { position:relative; aspect-ratio:9/20; border-radius:41px; overflow:hidden; background:var(--fondo); display:flex; align-items:center; }
-  .pantalla video { display:block; width:100%; height:auto; -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%); mask-image:linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%); }
-  .estado { position:absolute; top:0; left:0; right:0; height:9%; display:flex; align-items:center; justify-content:space-between; padding:0 24px 0 30px; color:#fff; font:600 13px Inter, Roboto, system-ui, sans-serif; z-index:2; }
+  .pantalla { position:relative; aspect-ratio:9/20; border-radius:38px; overflow:hidden; background:var(--fondo); display:flex; align-items:center; }
+  .pantalla video { display:block; width:100%; height:auto; aspect-ratio:9/16; -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%); mask-image:linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%); }
+  .estado { position:absolute; top:0; left:0; right:0; height:9%; display:flex; align-items:center; justify-content:space-between; padding:0 9% 0 11%; color:#fff; font:600 12px Inter, Roboto, system-ui, sans-serif; z-index:2; }
   .estado .iconos { display:flex; gap:3px; align-items:center; }
-  .camara { position:absolute; top:3.3%; left:50%; transform:translateX(-50%); width:11px; height:11px; border-radius:50%; background:#000; box-shadow:0 0 0 1.5px #1b2232; z-index:3; }
-  .gestos { position:absolute; bottom:8px; left:50%; transform:translateX(-50%); width:34%; height:4px; border-radius:2px; background:rgba(255,255,255,.55); z-index:2; }
-  .pantalla button { position:absolute; left:50%; bottom:22px; transform:translateX(-50%); display:flex; align-items:center; gap:8px; padding:8px 14px; border-radius:var(--radio); border:1px solid var(--borde); background:rgba(10,13,20,.78); color:var(--texto); font:600 13px Inter, Roboto, system-ui, sans-serif; cursor:pointer; white-space:nowrap; z-index:2; }
-  .pantalla button:hover { border-color:var(--azul); }
-  section { padding:96px 0; }
+  .camara { position:absolute; top:3.3%; left:50%; transform:translateX(-50%); width:10px; height:10px; border-radius:50%; background:#000; box-shadow:0 0 0 1.5px #1b2232; z-index:3; }
+  .gestos { position:absolute; bottom:7px; left:50%; transform:translateX(-50%); width:34%; height:4px; border-radius:2px; background:rgba(255,255,255,.55); z-index:2; }
+  .subtitulos { position:absolute; left:8%; right:8%; bottom:12%; z-index:2; margin:0; text-align:center; pointer-events:none; }
+  .subtitulos span { display:inline; padding:3px 8px; border-radius:6px; background:rgba(5,7,12,.82); color:#fff; font:600 12.5px/1.5 Inter, Roboto, system-ui, sans-serif; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+  .subtitulos:empty { display:none; }
+  .video-controles { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+  .video-controles button { display:inline-flex; align-items:center; gap:7px; min-height:44px; padding:0 14px; border:1px solid var(--borde); border-radius:12px; background:var(--panel); color:var(--texto); font:600 14px Inter, Roboto, system-ui, sans-serif; cursor:pointer; }
+  .video-controles button:hover { border-color:var(--azul); }
+  .video-controles button[aria-pressed="true"] { border-color:var(--azul); background:rgba(85,111,247,.16); }
+  .video-controles svg { flex:none; }
+  .video-controles .solo-icono { width:44px; padding:0; justify-content:center; }
+
+  /* Secciones */
+  section { padding:64px 0; }
   section.alt { background:var(--fondo2); }
-  h2 { font-size:clamp(26px,3.5vw,36px); margin:0 0 8px; }
-  .sub { color:var(--suave); margin:0 0 48px; font-size:18px; }
-  .pasos { display:grid; grid-template-columns:repeat(3,1fr); gap:var(--gap); }
-  .paso img { width:100%; border-radius:var(--radio); border:1px solid var(--borde); background:var(--panel); }
-  .paso b { display:block; color:var(--azul2); margin-top:14px; font-size:14px; letter-spacing:1px; }
-  .paso h3 { margin:2px 0 6px; font-size:20px; }
-  .paso p { margin:0; color:var(--suave); }
-  .tarjetas { display:grid; grid-template-columns:repeat(3,1fr); gap:var(--gap); }
-  .tarjeta { background:var(--panel); border:1px solid var(--borde); border-radius:var(--radio); padding:28px; }
-  .tarjeta h3 { margin:0 0 8px; font-size:19px; }
+  h2 { font-size:clamp(26px, 1.6vw + 20px, 38px); line-height:1.2; letter-spacing:-.01em; margin:0 0 8px; }
+  .sub { color:var(--suave); margin:0 0 36px; font-size:clamp(16px, .3vw + 15px, 18px); max-width:620px; }
+
+  /* Pasos: texto primero, captura después */
+  .pasos { list-style:none; margin:0; padding:0; display:grid; gap:48px; }
+  .paso { display:flex; flex-direction:column; gap:20px; }
+  .paso-texto { display:flex; gap:14px; align-items:flex-start; }
+  .paso-num { flex:none; display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; border-radius:50%; background:rgba(85,111,247,.16); border:1px solid rgba(143,162,255,.4); color:var(--azul2); font-weight:700; font-size:15px; }
+  .paso-etiqueta { margin:0; color:var(--azul2); font-size:13px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; }
+  .paso h3 { margin:2px 0 6px; font-size:20px; line-height:1.3; }
+  .paso-texto p:last-child { margin:0; color:var(--suave); }
+  .captura { margin:0; align-self:center; width:clamp(190px, 56vw, 230px); }
+  .captura img { display:block; width:100%; height:auto; aspect-ratio:9/20; object-fit:cover; object-position:top; border-radius:var(--radio); border:1px solid var(--borde); background:var(--panel); }
+  .ampliar { position:relative; display:block; width:100%; padding:0; border:0; border-radius:var(--radio); background:none; color:inherit; font:inherit; cursor:zoom-in; }
+  .ampliar-pista { position:absolute; left:50%; bottom:12px; transform:translateX(-50%); display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:999px; border:1px solid var(--borde); background:rgba(5,7,12,.85); color:var(--texto); font-size:13px; font-weight:600; white-space:nowrap; pointer-events:none; transition:border-color .15s; }
+  .ampliar:hover .ampliar-pista, .ampliar:focus-visible .ampliar-pista { border-color:var(--azul2); }
+  .pista-raton { display:none; }
+  @media (hover:hover) and (pointer:fine) { .pista-raton { display:inline; } .pista-tactil { display:none; } }
+
+  /* Visor de capturas */
+  html.visor-abierto, html.visor-abierto body { overflow:hidden; }
+  .visor { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:0; background:rgba(5,7,12,.97); color:var(--texto); overflow:hidden; }
+  .visor::backdrop { background:rgba(5,7,12,.8); }
+  .visor[open] { display:grid; grid-template-rows:auto minmax(0,1fr) auto; }
+  .visor-barra { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px 10px 16px; }
+  .visor-contador { margin:0; color:var(--suave); font-size:14px; }
+  .visor-lienzo { display:grid; overflow:auto; overscroll-behavior:contain; padding:4px 12px; outline-offset:-4px; }
+  .visor-lienzo img { display:block; margin:auto; max-width:none; border-radius:12px; border:1px solid var(--borde); background:var(--panel); cursor:zoom-in; user-select:none; -webkit-user-drag:none; }
+  .visor-lienzo img.ampliada { cursor:zoom-out; }
+  .visor-pie { display:flex; flex-direction:column; align-items:center; gap:10px; padding:10px 12px 16px; }
+  .visor-texto { margin:0; color:var(--suave); font-size:14px; text-align:center; max-width:560px; }
+  .visor-acciones { display:flex; gap:8px; }
+  .visor button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:44px; height:44px; padding:0 12px; border:1px solid var(--borde); border-radius:12px; background:var(--panel); color:var(--texto); font:600 14px Inter, Roboto, system-ui, sans-serif; cursor:pointer; }
+  .visor button:hover:not(:disabled) { border-color:var(--azul); }
+  .visor button:disabled { opacity:.4; cursor:default; }
+  @media (orientation:landscape) and (max-height:500px) {
+    .visor[open] { grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto minmax(0,1fr); grid-template-areas:"lienzo barra" "lienzo pie"; }
+    .visor-lienzo { grid-area:lienzo; padding:6px 12px; }
+    .visor-barra { grid-area:barra; flex-direction:column; align-items:stretch; padding:12px 12px 0; }
+    .visor-pie { grid-area:pie; justify-content:flex-end; padding:12px; max-width:240px; }
+    .visor-acciones { flex-wrap:wrap; justify-content:center; max-width:100px; }
+    .visor-texto { font-size:13px; }
+  }
+
+  .tarjetas { display:grid; grid-template-columns:1fr; gap:16px; }
+  .tarjeta { background:var(--panel); border:1px solid var(--borde); border-radius:var(--radio); padding:22px; }
+  .tarjeta h3 { margin:0 0 6px; font-size:18px; }
   .tarjeta p { margin:0; color:var(--suave); }
-  .doble { display:grid; grid-template-columns:repeat(12,1fr); gap:var(--gap); align-items:center; }
-  .doble img { grid-column:1 / span 4; width:min(300px,80vw); justify-self:start; border-radius:var(--radio); border:1px solid var(--borde); }
-  .doble > div { grid-column:6 / span 7; }
-  ul.lista { padding-left:20px; color:var(--suave); }
-  ul.lista li { margin-bottom:8px; }
-  .revelar { opacity:0; transform:translateY(28px); transition:opacity .6s ease, transform .6s cubic-bezier(.2,.7,.2,1); }
+
+  .doble { display:flex; flex-direction:column; gap:32px; }
+  .doble .captura { width:clamp(170px, 46vw, 210px); }
+  ul.lista { padding-left:20px; color:var(--suave); margin:16px 0; }
+  ul.lista li { margin-bottom:10px; }
+  .doble p a { display:inline-flex; align-items:center; min-height:44px; font-weight:600; }
+
+  .cierre { text-align:center; }
+  .cierre-caja { max-width:640px; }
+  .cierre p { color:var(--suave); margin:0 auto 28px; max-width:460px; }
+
+  footer { padding:28px 0 40px; color:var(--suave); font-size:14px; border-top:1px solid var(--borde); }
+  footer .barra { flex-wrap:wrap; min-height:0; gap:8px 24px; }
+  footer a { display:inline-flex; align-items:center; min-height:44px; }
+
+  .revelar { opacity:0; transform:translateY(24px); transition:opacity .6s ease, transform .6s cubic-bezier(.2,.7,.2,1); }
   .revelar.visible { opacity:1; transform:none; }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } .revelar { opacity:1; transform:none; transition:none; } }
-  footer { padding:32px 0 48px; color:var(--suave); font-size:14px; border-top:1px solid var(--borde); }
-  footer .barra { flex-wrap:wrap; }
+
+  /* Móvil */
   @media (max-width:800px) {
-    .hero, .doble { grid-template-columns:1fr; gap:40px; }
-    .hero > *, .doble > * { grid-column:auto !important; }
-    .hero .video-tel, .doble img { justify-self:center; }
-    .pasos, .tarjetas { grid-template-columns:1fr; }
-    nav { display:none; }
-    .hero { padding:48px 16px 72px; }
-    section { padding:72px 0; }
+    .nav-escritorio { display:none; }
+    .menu-boton { display:inline-flex; }
+  }
+  @media (max-width:359px) {
+    .boton { padding:0 18px; font-size:15px; }
+    #v-play { width:44px; padding:0; justify-content:center; }
+    #v-play span { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+  }
+
+  /* Tablet */
+  @media (min-width:600px) {
+    .acciones { flex-direction:row; flex-wrap:wrap; align-items:center; gap:12px 24px; }
+    .tarjetas { grid-template-columns:repeat(2,1fr); gap:20px; }
+    .paso { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:32px; align-items:center; padding-top:32px; border-top:1px solid var(--borde); }
+    .pasos { gap:32px; }
+    .paso:first-child { border-top:0; padding-top:0; }
+    .paso .captura { width:clamp(170px, 24vw, 210px); }
+    .paso-texto { max-width:460px; }
+    .doble { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:48px; align-items:center; }
+    .doble .captura { width:clamp(180px, 24vw, 230px); }
+    section { padding:80px 0; }
+  }
+  @media (min-width:720px) {
+    .hero { grid-template-columns:minmax(0,1fr) auto; gap:48px; align-items:center; padding-top:clamp(32px, 6vh, 64px); padding-bottom:80px; }
+    .video-tel { width:min(clamp(210px, 24vw, 290px), max(190px, calc((94vh - 162px) * .45))); }
+  }
+
+  /* Escritorio */
+  @media (min-width:1024px) {
+    .hero { gap:80px; padding-top:clamp(40px, 6vh, 88px); padding-bottom:104px; }
+    .pasos { grid-template-columns:repeat(3,1fr); gap:var(--gap); }
+    .paso { display:flex; flex-direction:column; justify-content:space-between; border-top:0; padding:28px 24px 0; background:var(--panel); border:1px solid var(--borde); border-radius:var(--radio); overflow:hidden; }
+    .paso:first-child { padding-top:28px; border:1px solid var(--borde); }
+    .paso .captura { width:min(100%, 220px); margin-top:4px; }
+    .paso .captura img { border-bottom-left-radius:0; border-bottom-right-radius:0; border-bottom:0; }
+    .tarjetas { grid-template-columns:repeat(3,1fr); gap:var(--gap); }
+    .tarjeta { padding:28px; }
+    .doble { gap:96px; }
+    section { padding:96px 0; }
+  }
+
+  /* Celular en horizontal */
+  @media (orientation:landscape) and (max-height:500px) {
+    .hero { grid-template-columns:minmax(0,1fr) auto; gap:32px; align-items:center; padding-top:16px; padding-bottom:40px; }
+    .hero h1 { font-size:30px; margin-bottom:10px; }
+    .bajada { font-size:16px; margin-bottom:16px; }
+    .nota { margin-top:6px; font-size:13px; }
+    .hero-media { flex-direction:row; gap:12px; }
+    .video-controles { flex-direction:column; align-items:stretch; }
+    .video-controles .solo-icono { width:auto; }
+    .video-tel { width:max(120px, calc((100vh - 104px) * .45)); padding:6px; border-radius:30px; }
+    .pantalla { border-radius:25px; }
+    .paso .captura, .doble .captura { width:150px; }
+    section { padding:56px 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior:auto; }
+    .revelar { opacity:1; transform:none; transition:none; }
   }
 </style>
 </head>
 <body>
-<header>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<header id="cabecera">
   <div class="contenedor barra">
-    <a class="marca" href="/"><img src="/img/logo.png" alt="">CooRuta</a>
-    <nav><a href="#como-funciona">Cómo funciona</a><a href="#por-que">Por qué CooRuta</a><a href="#privacidad">Privacidad</a></nav>
+    <a class="marca" href="/"><img src="/img/logo.png?v=4ace58ea" alt="" width="36" height="36">CooRuta</a>
+    <nav class="nav-escritorio" aria-label="Principal">
+      <a href="#como-funciona">Cómo funciona</a><a href="#por-que">Por qué CooRuta</a><a href="#privacidad">Privacidad</a>
+      <a class="nav-descarga" href="https://play.google.com/store/apps/details?id=pe.cooruta.app" target="_blank" rel="noopener">Descargar</a>
+    </nav>
+    <button class="menu-boton" id="menu-boton" type="button" aria-expanded="false" aria-controls="menu-movil" aria-label="Abrir menú">
+      <svg class="abrir" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
+      <svg class="cerrar" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
   </div>
+  <nav class="menu-movil contenedor" id="menu-movil" aria-label="Menú" hidden>
+    <a href="#como-funciona">Cómo funciona</a>
+    <a href="#por-que">Por qué CooRuta</a>
+    <a href="#privacidad">Privacidad</a>
+    <a class="boton primario" href="https://play.google.com/store/apps/details?id=pe.cooruta.app" target="_blank" rel="noopener">Descargar en Google Play</a>
+  </nav>
 </header>
 
-<main>
+<main id="contenido" tabindex="-1">
   <div class="contenedor hero">
     <div class="hero-texto">
       <h1>Tu ruta de cada día, compartida con tu comunidad.</h1>
-      <p>CooRuta conecta a conductores y pasajeros que hacen el mismo recorrido en Arequipa para compartir los asientos libres y dividir el gasto del viaje. Sin comisión.</p>
-      <div class="botones">
-        <a class="boton primario" href="https://play.google.com/store/apps/details?id=pe.cooruta.app" target="_blank" rel="noopener">Descargar en Google Play</a>
+      <p class="bajada">Conductores y pasajeros de Arequipa que hacen el mismo recorrido comparten los asientos libres y dividen el gasto. Sin comisión.</p>
+      <div class="acciones">
+        <a class="boton primario" href="https://play.google.com/store/apps/details?id=pe.cooruta.app" target="_blank" rel="noopener">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>
+          Descargar en Google Play
+        </a>
         <a class="enlace" href="#como-funciona">Ver cómo funciona →</a>
       </div>
-      <p class="nota">Disponible en Google Play para Android. Proyecto de estudiantes de Tecsup Arequipa.</p>
+      <p class="nota">Disponible en Google Play para Android · Proyecto de estudiantes de Tecsup Arequipa</p>
     </div>
-    <div class="video-tel">
-      <div class="pantalla">
-      <div class="estado" aria-hidden="true"><span>9:41</span><span class="iconos"><svg width="15" height="15" viewBox="0 0 24 24"><path fill="currentColor" d="M17 4h3v16h-3V4zM5 14h3v6H5v-6zm6-5h3v11h-3V9z"/></svg><svg width="15" height="15" viewBox="0 0 24 24"><path fill="currentColor" d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3c-1.65-1.66-4.34-1.66-6 0zm-4-4l2 2c2.76-2.76 7.24-2.76 10 0l2-2C15.14 9.14 8.87 9.14 5 13z"/></svg><svg width="15" height="15" viewBox="0 0 24 24"><path fill="currentColor" d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4z"/></svg></span></div>
-      <span class="camara" aria-hidden="true"></span>
-      <video id="promo" src="/video/cooruta-promo-v2.mp4" poster="/video/cooruta-promo-poster.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Video de presentación de CooRuta"></video>
-      <button id="sonido" type="button" aria-pressed="false">
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path id="icono-sonido" fill="currentColor" d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
-        <span>Activar sonido</span>
-      </button>
-      <span class="gestos" aria-hidden="true"></span>
+    <div class="hero-media">
+      <div class="video-tel">
+        <div class="pantalla">
+          <div class="estado" aria-hidden="true"><span>9:41</span><span class="iconos"><svg width="14" height="14" viewBox="0 0 24 24"><path fill="currentColor" d="M17 4h3v16h-3V4zM5 14h3v6H5v-6zm6-5h3v11h-3V9z"/></svg><svg width="14" height="14" viewBox="0 0 24 24"><path fill="currentColor" d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3c-1.65-1.66-4.34-1.66-6 0zm-4-4l2 2c2.76-2.76 7.24-2.76 10 0l2-2C15.14 9.14 8.87 9.14 5 13z"/></svg><svg width="14" height="14" viewBox="0 0 24 24"><path fill="currentColor" d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4z"/></svg></span></div>
+          <span class="camara" aria-hidden="true"></span>
+          <video id="promo" src="/video/cooruta-promo-v2.mp4?v=dc07e2a9" poster="/video/cooruta-promo-poster.jpg?v=7f6f92cc" width="720" height="1280" muted loop playsinline controls preload="metadata" aria-label="Video de presentación de CooRuta">
+            <track kind="captions" src="/video/cooruta-promo.vtt?v=a32ca381" srclang="es" label="Español" default>
+          </video>
+          <p class="subtitulos" id="subtitulos" aria-hidden="true"></p>
+          <span class="gestos" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="video-controles" id="video-controles" role="group" aria-label="Controles del video" hidden>
+        <button id="v-play" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path id="v-play-icono" fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+          <span>Pausar</span>
+        </button>
+        <button id="v-sonido" type="button" aria-pressed="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path id="v-sonido-icono" fill="currentColor" d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+          <span>Activar sonido</span>
+        </button>
+        <button id="v-cc" class="solo-icono" type="button" aria-pressed="true" aria-label="Subtítulos" title="Subtítulos">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M10.5 10.2a2.2 2.2 0 1 0 0 3.6M17 10.2a2.2 2.2 0 1 0 0 3.6"/></svg>
+        </button>
       </div>
     </div>
-    <script>
-      (function () {
-        var v = document.getElementById('promo'), b = document.getElementById('sonido');
-        var on = 'M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z';
-        var off = document.getElementById('icono-sonido').getAttribute('d');
-        b.addEventListener('click', function () {
-          v.muted = !v.muted;
-          if (!v.muted) { v.currentTime = 0; v.play(); }
-          b.setAttribute('aria-pressed', String(!v.muted));
-          b.querySelector('span').textContent = v.muted ? 'Activar sonido' : 'Silenciar';
-          document.getElementById('icono-sonido').setAttribute('d', v.muted ? off : on);
-        });
-      })();
-    </script>
   </div>
 
-  <section class="alt" id="como-funciona">
+  <section class="alt" id="como-funciona" aria-labelledby="t-como">
     <div class="contenedor">
-      <h2>Así funciona</h2>
+      <h2 id="t-como">Así funciona</h2>
       <p class="sub">El conductor publica su ruta, el pasajero la encuentra y pide su asiento.</p>
-      <div class="pasos">
-        <div class="paso"><img src="/img/horario.jpg" alt="Pantalla de horario con días, hora de salida, asientos y pasaje" loading="lazy"><b>PASO 1</b><h3>Publica tu ruta</h3><p>Indica tu recorrido, los días, la hora de salida y los asientos libres. La app calcula el pasaje por kilómetro.</p></div>
-        <div class="paso"><img src="/img/ruta.jpg" alt="Mapa con la ruta recomendada" loading="lazy"><b>PASO 2</b><h3>Encuentra un viaje</h3><p>Busca una ruta compatible con la tuya, elige dónde subir y bajar, y solicita tu asiento.</p></div>
-        <div class="paso"><img src="/img/quien-ve.jpg" alt="Pantalla para elegir quién puede ver la ruta" loading="lazy"><b>PASO 3</b><h3>Viajen juntos</h3><p>El conductor acepta la solicitud. Durante el viaje ves su avance en vivo y recibes avisos cuando sale y cuando está por llegar.</p></div>
-      </div>
+      <ol class="pasos">
+        <li class="paso">
+          <div class="paso-texto"><span class="paso-num" aria-hidden="true">1</span><div><p class="paso-etiqueta">Paso 1</p><h3>Publica tu ruta</h3><p>Indica tu recorrido, los días, la hora de salida y los asientos libres. La app calcula el pasaje por kilómetro.</p></div></div>
+          <figure class="captura"><button class="ampliar" type="button" aria-label="Ampliar captura: Pantalla de horario con días, hora de salida, asientos y pasaje"><img src="/img/horario-v2.jpg?v=0192c4e7" width="540" height="1213" alt="Pantalla de horario con días, hora de salida, asientos y pasaje" loading="lazy" decoding="async"><span class="ampliar-pista" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM20 20l-4.8-4.8M10.5 8v5M8 10.5h5"/></svg><span class="pista-tactil">Toca para ampliar</span><span class="pista-raton">Clic para ampliar</span></span></button></figure>
+        </li>
+        <li class="paso">
+          <div class="paso-texto"><span class="paso-num" aria-hidden="true">2</span><div><p class="paso-etiqueta">Paso 2</p><h3>Encuentra un viaje</h3><p>Busca una ruta compatible con la tuya, elige dónde subir y bajar, y solicita tu asiento.</p></div></div>
+          <figure class="captura"><button class="ampliar" type="button" aria-label="Ampliar captura: Mapa con la ruta recomendada"><img src="/img/ruta-v2.jpg?v=a076cf3b" width="540" height="1213" alt="Mapa con la ruta recomendada" loading="lazy" decoding="async"><span class="ampliar-pista" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM20 20l-4.8-4.8M10.5 8v5M8 10.5h5"/></svg><span class="pista-tactil">Toca para ampliar</span><span class="pista-raton">Clic para ampliar</span></span></button></figure>
+        </li>
+        <li class="paso">
+          <div class="paso-texto"><span class="paso-num" aria-hidden="true">3</span><div><p class="paso-etiqueta">Paso 3</p><h3>Viajen juntos</h3><p>El conductor acepta la solicitud. Durante el viaje ves su avance en vivo y recibes avisos cuando sale y cuando está por llegar.</p></div></div>
+          <figure class="captura"><button class="ampliar" type="button" aria-label="Ampliar captura: Pantalla Mi viaje con el mapa del recorrido, el aviso de salida del conductor y el punto de encuentro"><img src="/img/seguimiento.jpg?v=3f996900" width="540" height="1188" alt="Pantalla Mi viaje con el mapa del recorrido, el aviso de salida del conductor y el punto de encuentro" loading="lazy" decoding="async"><span class="ampliar-pista" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM20 20l-4.8-4.8M10.5 8v5M8 10.5h5"/></svg><span class="pista-tactil">Toca para ampliar</span><span class="pista-raton">Clic para ampliar</span></span></button></figure>
+        </li>
+      </ol>
     </div>
   </section>
 
-  <section id="por-que">
+  <section id="por-que" aria-labelledby="t-porque">
     <div class="contenedor">
-      <h2>¿Por qué CooRuta?</h2>
+      <h2 id="t-porque">¿Por qué CooRuta?</h2>
       <p class="sub">Viajas con personas de confianza, no con desconocidos.</p>
       <div class="tarjetas">
         <div class="tarjeta"><h3>Comunidad verificada</h3><p>Los estudiantes de Tecsup entran con su correo institucional. Los usuarios externos tienen su propia comunidad, separada.</p></div>
@@ -154,11 +308,10 @@
     </div>
   </section>
 
-  <section class="alt" id="privacidad">
+  <section class="alt" id="privacidad" aria-labelledby="t-privacidad">
     <div class="contenedor doble">
-      <img src="/img/grupo.jpg" alt="Pantalla de un grupo con el botón para invitar por WhatsApp" loading="lazy">
       <div>
-        <h2>Tu privacidad importa</h2>
+        <h2 id="t-privacidad">Tu privacidad importa</h2>
         <ul class="lista">
           <li>Tu celular y tu correo no se muestran públicamente.</li>
           <li>La ubicación en vivo solo se comparte con las personas de tu viaje y deja de compartirse al terminarlo.</li>
@@ -167,6 +320,15 @@
         </ul>
         <p><a href="/politica-privacidad">Lee la política de privacidad completa</a></p>
       </div>
+      <figure class="captura"><button class="ampliar" type="button" aria-label="Ampliar captura: Pantalla de un grupo con el botón para invitar por WhatsApp"><img src="/img/grupo-v2.jpg?v=b2a07f3e" width="540" height="1200" alt="Pantalla de un grupo con el botón para invitar por WhatsApp" loading="lazy" decoding="async"><span class="ampliar-pista" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM20 20l-4.8-4.8M10.5 8v5M8 10.5h5"/></svg><span class="pista-tactil">Toca para ampliar</span><span class="pista-raton">Clic para ampliar</span></span></button></figure>
+    </div>
+  </section>
+
+  <section class="cierre" aria-labelledby="t-cierre">
+    <div class="contenedor cierre-caja">
+      <h2 id="t-cierre">Comparte tu próximo viaje</h2>
+      <p>Descarga CooRuta y viaja con personas de tu comunidad que hacen tu mismo recorrido.</p>
+      <a class="boton primario" href="https://play.google.com/store/apps/details?id=pe.cooruta.app" target="_blank" rel="noopener">Descargar en Google Play</a>
     </div>
   </section>
 </main>
@@ -177,19 +339,156 @@
     <span><a href="/politica-privacidad">Política de privacidad</a> · <a href="mailto:eynersejje2002@gmail.com">Contacto</a></span>
   </div>
 </footer>
+<dialog class="visor" id="visor" aria-labelledby="visor-contador">
+  <div class="visor-barra">
+    <p class="visor-contador" id="visor-contador">Captura 1 de 4</p>
+    <button id="visor-cerrar" type="button"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>Cerrar</button>
+  </div>
+  <div class="visor-lienzo" id="visor-lienzo" tabindex="0" aria-label="Captura ampliada"><img id="visor-img" alt=""></div>
+  <div class="visor-pie">
+    <p class="visor-texto" id="visor-texto"></p>
+    <div class="visor-acciones">
+      <button id="visor-ant" type="button" aria-label="Captura anterior"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button>
+      <button id="visor-menos" type="button" aria-label="Reducir"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M5 12h14"/></svg></button>
+      <button id="visor-mas" type="button" aria-label="Ampliar"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 5v14M5 12h14"/></svg></button>
+      <button id="visor-sig" type="button" aria-label="Captura siguiente"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+  </div>
+</dialog>
 <script>
   (function () {
-    var h = document.querySelector('header');
+    // Visor de capturas
+    var visor = document.getElementById('visor');
+    if (visor && visor.showModal) {
+      var botones = Array.prototype.slice.call(document.querySelectorAll('.ampliar'));
+      var vImg = document.getElementById('visor-img'), lienzo = document.getElementById('visor-lienzo');
+      var bAnt = document.getElementById('visor-ant'), bSig = document.getElementById('visor-sig');
+      var bMas = document.getElementById('visor-mas'), bMenos = document.getElementById('visor-menos');
+      var actual = 0, zoom = 1, origen = null, ZOOMS = [1, 2, 3];
+      function ajustar(px, py) {
+        var t = botones[actual].querySelector('img'), w = +t.getAttribute('width'), hh = +t.getAttribute('height');
+        var cs = getComputedStyle(lienzo), padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 2, padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + 2;
+        var ancho = lienzo.clientWidth - padX, alto = lienzo.clientHeight - padY;
+        var f = Math.min(ancho / w, alto / hh), nw = Math.round(w * f * zoom), nh = Math.round(hh * f * zoom);
+        var rx = px == null ? .5 : px, ry = py == null ? .5 : py;
+        vImg.style.width = nw + 'px'; vImg.style.height = nh + 'px';
+        lienzo.scrollLeft = rx * (nw + padX) - lienzo.clientWidth / 2;
+        lienzo.scrollTop = ry * (nh + padY) - lienzo.clientHeight / 2;
+        vImg.classList.toggle('ampliada', zoom > 1);
+        bMenos.disabled = zoom === 1; bMas.disabled = zoom === ZOOMS[ZOOMS.length - 1];
+      }
+      function mostrar(i) {
+        actual = i; zoom = 1;
+        var t = botones[i].querySelector('img');
+        vImg.src = t.currentSrc || t.src; vImg.alt = t.alt;
+        document.getElementById('visor-texto').textContent = t.alt;
+        document.getElementById('visor-contador').textContent = 'Captura ' + (i + 1) + ' de ' + botones.length;
+        bAnt.disabled = i === 0; bSig.disabled = i === botones.length - 1;
+        ajustar();
+      }
+      function cambiarZoom(d, px, py) {
+        var n = ZOOMS.indexOf(zoom) + d; if (n < 0 || n >= ZOOMS.length) return;
+        zoom = ZOOMS[n]; ajustar(px, py);
+      }
+      botones.forEach(function (b, i) {
+        b.addEventListener('click', function () {
+          origen = b; document.documentElement.classList.add('visor-abierto');
+          visor.showModal(); mostrar(i); document.getElementById('visor-cerrar').focus();
+        });
+      });
+      document.getElementById('visor-cerrar').addEventListener('click', function () { visor.close(); });
+      visor.addEventListener('close', function () {
+        document.documentElement.classList.remove('visor-abierto');
+        if (origen) origen.focus();
+      });
+      bAnt.addEventListener('click', function () { if (actual > 0) mostrar(actual - 1); });
+      bSig.addEventListener('click', function () { if (actual < botones.length - 1) mostrar(actual + 1); });
+      bMas.addEventListener('click', function () { cambiarZoom(1); });
+      bMenos.addEventListener('click', function () { cambiarZoom(-1); });
+      vImg.addEventListener('click', function (e) {
+        var r = vImg.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+        zoom = zoom > 1 ? 1 : 2; ajustar(px, py);
+      });
+      visor.addEventListener('keydown', function (e) {
+        if (e.key === '+' || e.key === '=') { e.preventDefault(); cambiarZoom(1); }
+        else if (e.key === '-') { e.preventDefault(); cambiarZoom(-1); }
+        else if (zoom === 1 && e.key === 'ArrowLeft') { e.preventDefault(); bAnt.click(); }
+        else if (zoom === 1 && e.key === 'ArrowRight') { e.preventDefault(); bSig.click(); }
+      });
+      visor.addEventListener('keydown', function (e) {
+        if (e.key !== 'Tab') return;
+        var f = Array.prototype.filter.call(visor.querySelectorAll('button, [tabindex="0"]'), function (el) { return !el.disabled; });
+        var primero = f[0], ultimo = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === primero) { e.preventDefault(); ultimo.focus(); }
+        else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primero.focus(); }
+      });
+      window.addEventListener('resize', function () { if (visor.open) ajustar(); });
+    }
+
+    var h = document.getElementById('cabecera');
     var borde = function () { h.classList.toggle('con-borde', window.scrollY > 8); };
     window.addEventListener('scroll', borde, {passive: true}); borde();
-    if (!('IntersectionObserver' in window)) return;
+
+    // Menú móvil
+    var boton = document.getElementById('menu-boton'), menu = document.getElementById('menu-movil');
+    function abrir(si, devolverFoco) {
+      boton.setAttribute('aria-expanded', String(si));
+      boton.setAttribute('aria-label', si ? 'Cerrar menú' : 'Abrir menú');
+      menu.hidden = !si; h.classList.toggle('abierto', si);
+      if (si) menu.querySelector('a').focus();
+      else if (devolverFoco) boton.focus();
+    }
+    boton.addEventListener('click', function () { abrir(boton.getAttribute('aria-expanded') !== 'true'); });
+    menu.addEventListener('click', function (e) { if (e.target.closest('a')) abrir(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) abrir(false, true); });
+    document.addEventListener('click', function (e) { if (!menu.hidden && !h.contains(e.target)) abrir(false); });
+    h.addEventListener('focusout', function (e) { if (!menu.hidden && e.relatedTarget && !h.contains(e.relatedTarget)) abrir(false); });
+    window.matchMedia('(min-width: 801px)').addEventListener('change', function (m) { if (m.matches) abrir(false); });
+
+    // Video: reproducir/pausar, sonido y subtítulos
+    var v = document.getElementById('promo'), panel = document.getElementById('video-controles');
+    var bPlay = document.getElementById('v-play'), bSon = document.getElementById('v-sonido'), bCc = document.getElementById('v-cc');
+    var sub = document.getElementById('subtitulos');
+    var reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var icoPausa = 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z', icoPlay = 'M8 5.5v13l10.5-6.5z';
+    var sonOff = document.getElementById('v-sonido-icono').getAttribute('d');
+    var sonOn = 'M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z';
+    v.removeAttribute('controls'); panel.hidden = false;
+    function estadoPlay() {
+      var pausado = v.paused;
+      bPlay.querySelector('span').textContent = pausado ? 'Reproducir' : 'Pausar';
+      bPlay.setAttribute('aria-label', pausado ? 'Reproducir video' : 'Pausar video');
+      document.getElementById('v-play-icono').setAttribute('d', pausado ? icoPlay : icoPausa);
+    }
+    v.addEventListener('play', estadoPlay); v.addEventListener('pause', estadoPlay);
+    if (!reducido) { var p = v.play(); if (p && p.catch) p.catch(estadoPlay); }
+    estadoPlay();
+    bPlay.addEventListener('click', function () { if (v.paused) v.play(); else v.pause(); });
+    bSon.addEventListener('click', function () {
+      v.muted = !v.muted;
+      if (!v.muted) { v.currentTime = 0; v.play(); }
+      bSon.setAttribute('aria-pressed', String(!v.muted));
+      bSon.querySelector('span').textContent = v.muted ? 'Activar sonido' : 'Silenciar';
+      document.getElementById('v-sonido-icono').setAttribute('d', v.muted ? sonOff : sonOn);
+    });
+    var pista = v.textTracks && v.textTracks[0], ccOn = true;
+    function pintar() {
+      sub.textContent = '';
+      if (!ccOn || !pista || !pista.activeCues || !pista.activeCues.length) return;
+      var s = document.createElement('span'); s.textContent = pista.activeCues[0].text; sub.appendChild(s);
+    }
+    if (pista) { pista.mode = 'hidden'; pista.addEventListener('cuechange', pintar); }
+    bCc.addEventListener('click', function () { ccOn = !ccOn; bCc.setAttribute('aria-pressed', String(ccOn)); pintar(); });
+
+    // Aparición al hacer scroll
+    if (reducido || !('IntersectionObserver' in window)) return;
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); } });
-    }, {threshold: 0.15, rootMargin: '0px 0px -40px 0px'});
-    document.querySelectorAll('section h2, section .sub, .paso, .tarjeta, .doble > *').forEach(function (el) {
-      var hermanos = Array.prototype.indexOf.call(el.parentNode.children, el);
+    }, {threshold: 0.12, rootMargin: '0px 0px -40px 0px'});
+    document.querySelectorAll('section h2, section .sub, .paso, .tarjeta, .doble > *, .cierre-caja > *').forEach(function (el) {
+      var i = Array.prototype.indexOf.call(el.parentNode.children, el);
       el.classList.add('revelar');
-      if (el.matches('.paso, .tarjeta')) el.style.transitionDelay = (hermanos % 3) * 90 + 'ms';
+      if (el.matches('.paso, .tarjeta')) el.style.transitionDelay = (i % 3) * 90 + 'ms';
       io.observe(el);
     });
   })();
