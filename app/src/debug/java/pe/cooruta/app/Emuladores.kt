@@ -31,7 +31,7 @@ fun iniciarFirebase(contexto: Context) {
         FirebaseOptions.Builder()
             .setProjectId("demo-cooruta")
             .setApplicationId("1:000000000000:android:0000000000000000")
-            .setApiKey("AIzaSyDemoCooRutaEmuladorLocal000000000") // ficticia: los emuladores no la validan
+            .setApiKey("clave-ficticia-emulador") // Firebase exige una; los emuladores no la validan
             .build()
     )
     FirebaseAuth.getInstance().useEmulator(BuildConfig.EMULADOR_HOST, 9099)
