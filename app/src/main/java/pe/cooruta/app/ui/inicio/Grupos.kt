@@ -27,6 +27,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.AdminPanelSettings
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.GroupAdd
 import androidx.compose.material.icons.rounded.LinkOff
@@ -81,75 +84,16 @@ import pe.cooruta.app.ui.theme.Coo
 private val AZUL_CLARO = Color(0xFF7189FF)
 private val AZUL_HONDO = Color(0xFF3F55D9)
 
-/** «Mis grupos», a pantalla completa (desde Perfil). */
+/** «Mis grupos», a pantalla completa (desde Perfil): la misma lista de chats que la pestaña Grupos. */
 @Composable
 fun PantallaGrupos(alCerrar: () -> Unit, alAvisar: (String) -> Unit) {
-    val repo = remember { GrupoRepositorio() }
-    var recarga by remember { mutableIntStateOf(0) }
-    val grupos by remember(recarga) { repo.misGruposEnVivo() }.collectAsStateWithLifecycle(null)
-    var abierto by remember { mutableStateOf<String?>(null) }
-    var creando by remember { mutableStateOf(false) }
-
-    PantallaCompleta("Mis grupos", alCerrar) {
-        val lista = grupos
-        when {
-            lista == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Coo.AzulBoton) }
-            lista.isEmpty() -> Column(
-                Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                CirculoIcono(Icons.Outlined.Group, 72.dp)
-                Spacer(Modifier.height(16.dp))
-                Text("Aún no estás en ningún grupo", color = Coo.Texto, fontSize = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(8.dp))
-                Text("Crea uno con tus compañeros de viaje de confianza o únete con el enlace que te compartan por WhatsApp.",
-                    color = Coo.TextoTenue, fontSize = 14.sp, lineHeight = 20.sp, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(24.dp))
-                BotonPrincipal("Crear grupo", Icons.Rounded.GroupAdd) { creando = true }
-            }
-            else -> LazyColumn(
-                Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                items(lista, key = { it.id }) { g -> TarjetaGrupo(g) { abierto = g.id } }
-            }
-        }
-        if (!lista.isNullOrEmpty()) Box(Modifier.align(Alignment.BottomCenter).padding(16.dp)) {
-            BotonPrincipal("Crear grupo", Icons.Rounded.GroupAdd) { creando = true }
-        }
-    }
-    if (creando) DialogoCrearGrupo(repo, alAvisar, alCerrar = { creando = false }, alCrear = { gid -> creando = false; abierto = gid })
-    abierto?.let { gid -> DetalleGrupo(gid, repo, alAvisar, alCerrar = { abierto = null; recarga++ }) }
+    var intento by remember { mutableIntStateOf(0) }
+    val chats by remember(intento) { GrupoRepositorio().chatsEnVivo() }.collectAsStateWithLifecycle(null)
+    PantallaCompleta("Mis grupos", alCerrar) { ListaGrupos(chats, alReintentar = { intento++ }, alAvisar, alBuscar = null) }
 }
 
 @Composable
-private fun TarjetaGrupo(g: GrupoRepositorio.GrupoResumen, alPulsar: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Coo.Campo)
-            .border(1.dp, Coo.BordeSuave, RoundedCornerShape(18.dp)).clickable(onClick = alPulsar).padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        CirculoIcono(Icons.Outlined.Group, 46.dp)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(g.nombre, color = Coo.Texto, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Text(
-                when {
-                    g.invitado -> "Te invitaron · toca para responder"
-                    g.pendiente -> "Esperando la aprobación del administrador"
-                    g.miembros == 1 -> "1 integrante"
-                    else -> "${g.miembros} integrantes"
-                },
-                color = Coo.TextoTenue, fontSize = 13.sp
-            )
-        }
-        if (g.soyAdmin) Etiqueta("Administras")
-        pe.cooruta.app.ui.componentes.IconoAdelante(Modifier.padding(start = 8.dp), Coo.TextoTenue, 20.dp)
-    }
-}
-
-@Composable
-private fun DialogoCrearGrupo(
+internal fun DialogoCrearGrupo(
     repo: GrupoRepositorio, alAvisar: (String) -> Unit, alCerrar: () -> Unit, alCrear: (String) -> Unit
 ) {
     var nombre by remember { mutableStateOf("") }
@@ -190,10 +134,12 @@ private sealed interface Confirmar {
     data object Renovar : Confirmar
     data object Desactivar : Confirmar
     data class Retirar(val i: GrupoRepositorio.Integrante) : Confirmar
+    data class HacerAdmin(val i: GrupoRepositorio.Integrante) : Confirmar
+    data class QuitarAdmin(val i: GrupoRepositorio.Integrante) : Confirmar
 }
 
 @Composable
-private fun DetalleGrupo(gid: String, repo: GrupoRepositorio, alAvisar: (String) -> Unit, alCerrar: () -> Unit) {
+internal fun DetalleGrupo(gid: String, repo: GrupoRepositorio, alAvisar: (String) -> Unit, alCerrar: () -> Unit) {
     val ctx = LocalContext.current
     val alcance = rememberCoroutineScope()
     val g by remember(gid) { repo.grupoEnVivo(gid) }.collectAsStateWithLifecycle(null)
@@ -298,6 +244,13 @@ private fun DetalleGrupo(gid: String, repo: GrupoRepositorio, alAvisar: (String)
                 items(activos, key = { "a" + it.uid }) { a ->
                     FilaPersona(a.nombre + if (a.uid == yo) " (tú)" else "", if (a.admin) "Administrador" else null) {
                         if (a.uid != yo) MenuPersona(a.uid, a.nombre, alAvisar, "grupo:$gid")
+                        // Administrador: nombrar o quitar como administrador (escudo azul = ya lo es).
+                        if (gr.soyAdmin && a.uid != yo) Box(
+                            Modifier.size(40.dp).clip(CircleShape)
+                                .clickable { confirmar = if (a.admin) Confirmar.QuitarAdmin(a) else Confirmar.HacerAdmin(a) }
+                                .semantics { contentDescription = if (a.admin) "Quitar como administrador" else "Nombrar administrador" },
+                            contentAlignment = Alignment.Center
+                        ) { IconoM(Icons.Rounded.AdminPanelSettings, if (a.admin) Coo.AzulUbicacion else Coo.TextoTenue, 20.dp) }
                         if (gr.soyAdmin && !a.admin && a.uid != yo) Box(
                             Modifier.size(40.dp).clip(CircleShape).clickable { confirmar = Confirmar.Retirar(a) },
                             contentAlignment = Alignment.Center
@@ -336,6 +289,10 @@ private fun DetalleGrupo(gid: String, repo: GrupoRepositorio, alAvisar: (String)
             Confirmar.Desactivar -> Triple("¿Desactivar el enlace?", "Nadie más podrá entrar con él. Puedes crear uno nuevo cuando quieras.", "Desactivar")
             is Confirmar.Retirar -> Triple("¿Retirar a ${nombrePropio(c.i.nombre.ifBlank { "esta persona" })}?",
                 "Dejará de ver las rutas compartidas con este grupo. Le avisaremos.", "Retirar")
+            is Confirmar.HacerAdmin -> Triple("¿Nombrar a ${nombrePropio(c.i.nombre.ifBlank { "esta persona" })} administrador?",
+                "Podrá aprobar solicitudes, invitar, retirar integrantes y cambiar el nombre del grupo. Le avisaremos.", "Nombrar")
+            is Confirmar.QuitarAdmin -> Triple("¿Quitar a ${nombrePropio(c.i.nombre.ifBlank { "esta persona" })} como administrador?",
+                "Seguirá en el grupo como integrante.", "Quitar cargo")
         }
         AlertDialog(
             onDismissRequest = { confirmar = null },
@@ -350,8 +307,10 @@ private fun DetalleGrupo(gid: String, repo: GrupoRepositorio, alAvisar: (String)
                         Confirmar.Renovar -> accion(null) { repo.enlaceGrupo(gid, renovar = true).also { if (it is Resultado.Exito) compartirEnlaceGrupo(ctx, gr?.nombre.orEmpty(), it.valor) } }
                         Confirmar.Desactivar -> accion("Enlace desactivado.") { repo.desactivarEnlace(gid) }
                         is Confirmar.Retirar -> accion("Retiraste a ${nombrePropio(c.i.nombre.ifBlank { "la persona" })}.") { repo.retirarIntegrante(gid, c.i.uid) }
+                        is Confirmar.HacerAdmin -> accion("${nombrePropio(c.i.nombre.ifBlank { "La persona" })} ahora es administrador.") { repo.nombrarAdmin(gid, c.i.uid, true) }
+                        is Confirmar.QuitarAdmin -> accion("${nombrePropio(c.i.nombre.ifBlank { "La persona" })} ya no es administrador.") { repo.nombrarAdmin(gid, c.i.uid, false) }
                     }
-                }) { Text(boton, color = if (c is Confirmar.Renovar) Coo.AzulUbicacion else Coo.RojoDestino, fontWeight = FontWeight.Bold) }
+                }) { Text(boton, color = if (c is Confirmar.Renovar || c is Confirmar.HacerAdmin) Coo.AzulUbicacion else Coo.RojoDestino, fontWeight = FontWeight.Bold) }
             },
             dismissButton = { TextButton(onClick = { confirmar = null }) { Text("Volver", color = Coo.Texto) } }
         )
@@ -484,7 +443,7 @@ internal fun CirculoIcono(icono: ImageVector, tamano: androidx.compose.ui.unit.D
 }
 
 @Composable
-private fun BotonPrincipal(texto: String, icono: ImageVector, modifier: Modifier = Modifier, habilitado: Boolean = true, alPulsar: () -> Unit) {
+internal fun BotonPrincipal(texto: String, icono: ImageVector, modifier: Modifier = Modifier, habilitado: Boolean = true, alPulsar: () -> Unit) {
     Row(
         modifier.height(50.dp).clip(RoundedCornerShape(14.dp))
             .background(if (habilitado) Brush.horizontalGradient(listOf(AZUL_CLARO, Coo.AzulBoton, AZUL_HONDO)) else SolidColor(Coo.CampoActivo))

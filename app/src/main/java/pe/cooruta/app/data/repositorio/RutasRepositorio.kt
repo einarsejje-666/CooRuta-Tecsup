@@ -55,7 +55,9 @@ data class MiRuta(
     /** "automatico", "elegido" o "ninguno"; null en rutas publicadas antes de este campo. */
     val tramoPublico: String? = null,
     /** Días sueltos en que el conductor no viaja ("2026-10-29"); esos días no aparece en Buscar. */
-    val fechasLibres: Set<String> = emptySet()
+    val fechasLibres: Set<String> = emptySet(),
+    /** Grupos con los que se comparte (vacío = toda la comunidad). */
+    val grupos: List<String> = emptyList()
 ) {
     fun libreEl(fecha: String) = fecha in fechasLibres
     val libreHoy: Boolean get() = libreEl(java.time.LocalDate.now().toString())
@@ -147,7 +149,10 @@ class RutasRepositorio(
     }.getOrDefault(emptyList())
 
     /** Rutas activas compartidas solo con mis grupos (para Buscar). */
-    suspend fun rutasDeMisGrupos(): List<MiRuta> = runCatching {
+    suspend fun rutasDeMisGrupos(): List<MiRuta> = (rutasDeMisGruposResultado() as? Resultado.Exito<List<MiRuta>>)?.valor.orEmpty()
+
+    /** Igual que [rutasDeMisGrupos], pero distingue un fallo (sin conexión) de «no hay rutas». */
+    suspend fun rutasDeMisGruposResultado(): Resultado<List<MiRuta>> = runCatching {
         val r = kotlinx.coroutines.withTimeout(20_000) {
             suspendCancellableCoroutine<Any?> { k ->
                 com.google.firebase.functions.FirebaseFunctions.getInstance(HabitualesRepositorio.REGION)
@@ -166,7 +171,7 @@ class RutasRepositorio(
                 }
             }.getOrNull()?.let(::comoRuta)
         }.filter { it.activa && !it.prueba }
-    }.getOrDefault(emptyList())
+    }.fold({ Resultado.Exito(it) }, { Resultado.Error("No se pudieron cargar las rutas. Revisa tu conexión.") })
 
     /** Rutas propias publicadas antes de las comunidades: se les asigna la comunidad del conductor. */
     suspend fun asignarComunidadPendiente() {
@@ -933,6 +938,7 @@ class RutasRepositorio(
             dias = (d.get("dias") as? List<*>).orEmpty()
                 .mapNotNull { (it as? Number)?.toInt()?.let(DayOfWeek::of) }.toSet(),
             fechasLibres = (d.get("fechasLibres") as? List<*>).orEmpty().filterIsInstance<String>().toSet(),
+            grupos = (d.get("grupos") as? List<*>).orEmpty().filterIsInstance<String>(),
             salida = LocalTime.of(hora[0].trim().toInt(), hora.getOrNull(1)?.trim()?.toInt() ?: 0),
             duracionSegundos = (d.get("duracionSegundos") as? Number)?.toLong(),
             asientos = d.getLong("asientos")?.toInt() ?: 0,

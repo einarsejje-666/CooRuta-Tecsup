@@ -3,6 +3,13 @@ package pe.cooruta.app.data.repositorio
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.Query
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
 import kotlinx.coroutines.TimeoutCancellationException
@@ -208,6 +215,99 @@ class GrupoRepositorio(
 
     suspend fun salirDeGrupo(gid: String): Resultado<Unit> =
         llamar("salir del grupo", "salirGrupo", mapOf("grupoId" to gid)) { }
+
+    /** Administrador: nombra a otro integrante como administrador ([admin] = true) o le quita el cargo. */
+    suspend fun nombrarAdmin(gid: String, uid: String, admin: Boolean): Resultado<Unit> =
+        llamar("cambiar el administrador", "nombrarAdminGrupo", mapOf("grupoId" to gid, "uid" to uid, "admin" to admin)) { }
+
+    // ------------------------------------------------------------ chat del grupo (estilo WhatsApp)
+    // `grupos/{gid}/mensajes`: lo leen y escriben solo los integrantes activos (ver firestore.rules).
+
+    data class MensajeGrupo(val id: String, val autorId: String, val autorNombre: String, val texto: String, val creadoMs: Long?, val enviando: Boolean)
+
+    /** Un grupo con sus mensajes recientes y solicitudes por responder, para la lista de chats. */
+    data class ChatGrupo(val grupo: GrupoResumen, val recientes: List<MensajeGrupo>, val solicitudes: Int) {
+        val ultimo: MensajeGrupo? get() = recientes.lastOrNull()
+    }
+
+    private fun refMensajes(gid: String) = refGrupo(gid).collection("mensajes")
+
+    /** Sin conexión se sirven los mensajes guardados en el teléfono; el error es de permisos u otro fallo. */
+    fun mensajesEnVivo(gid: String, limite: Long = 200): Flow<Resultado<List<MensajeGrupo>>> = callbackFlow {
+        val r = refMensajes(gid).orderBy("creadoEn", Query.Direction.ASCENDING).limitToLast(limite)
+            .addSnapshotListener { s, e ->
+                if (e != null) {
+                    trySend(Resultado.Error(if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED)
+                        "Ya no tienes acceso a este chat." else "No se pudieron cargar los mensajes."))
+                    return@addSnapshotListener
+                }
+                if (s != null) trySend(Resultado.Exito(s.documents.map { d ->
+                    MensajeGrupo(d.id, d.getString("autorId").orEmpty(), d.getString("autorNombre").orEmpty(),
+                        d.getString("texto").orEmpty(), d.getTimestamp("creadoEn")?.toDate()?.time, d.metadata.hasPendingWrites())
+                }))
+            }
+        awaitClose { r.remove() }
+    }
+
+    /** Administrador: cuántas personas esperan su aprobación. */
+    fun solicitudesEnVivo(gid: String): Flow<Int> = callbackFlow {
+        val r = refGrupo(gid).collection("miembros").whereEqualTo("estado", "pendiente")
+            .addSnapshotListener { s, _ -> trySend(s?.size() ?: 0) }
+        awaitClose { r.remove() }
+    }
+
+    private fun idsEnVivo(): Flow<Resultado<List<String>>> = callbackFlow {
+        val uid = auth.currentUser?.uid
+        if (uid == null) { trySend(Resultado.Error("Inicia sesión con Google.")); awaitClose { }; return@callbackFlow }
+        val r = db.collection("membresias").document(uid).addSnapshotListener { s, e ->
+            if (e != null) { trySend(Resultado.Error("No se pudieron cargar tus grupos. Revisa tu conexión.")); return@addSnapshotListener }
+            trySend(Resultado.Exito(listOf("grupos", "pendientes", "invitaciones").flatMap { (s?.get(it) as? List<*>).orEmpty() }
+                .filterIsInstance<String>().distinct()))
+        }
+        awaitClose { r.remove() }
+    }.distinctUntilChanged()
+
+    /** Mis grupos en vivo: invitaciones primero y luego el chat con el mensaje más reciente. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun chatsEnVivo(): Flow<Resultado<List<ChatGrupo>>> = idsEnVivo().flatMapLatest { r ->
+        if (r !is Resultado.Exito) flowOf(Resultado.Error((r as? Resultado.Error)?.mensaje ?: "No se pudieron cargar tus grupos."))
+        else if (r.valor.isEmpty()) flowOf(Resultado.Exito(emptyList()))
+        else combine(r.valor.map { gid ->
+            grupoEnVivo(gid).distinctUntilChanged().flatMapLatest { g ->
+                when {
+                    g == null -> flowOf(null)
+                    !g.activo -> flowOf(ChatGrupo(g, emptyList(), 0))
+                    else -> combine(mensajesEnVivo(gid, 30), if (g.soyAdmin) solicitudesEnVivo(gid) else flowOf(0)) { m, s ->
+                        ChatGrupo(g, if (m is Resultado.Exito) m.valor else emptyList(), s)
+                    }
+                }
+            }
+        }) { lista ->
+            Resultado.Exito(lista.filterNotNull().sortedWith(compareBy<ChatGrupo>({ !it.grupo.invitado }, { it.grupo.pendiente },
+                { -(it.ultimo?.let { m -> m.creadoMs ?: Long.MAX_VALUE } ?: 0L) }, { it.grupo.nombre.lowercase() })))
+        }
+    }
+
+    /** [miNombre]: el nombre con el que figuro en el grupo (las reglas lo comprueban). */
+    suspend fun enviarMensaje(gid: String, texto: String, miNombre: String): Resultado<Unit> {
+        val uid = miUid ?: return Resultado.Error("Inicia sesión con Google.")
+        val limpio = texto.trim().take(1000)
+        if (limpio.isEmpty()) return Resultado.Error("Escribe un mensaje.")
+        return try {
+            withTimeout(15_000) {
+                refMensajes(gid).add(mapOf("autorId" to uid, "autorNombre" to miNombre, "texto" to limpio,
+                    "creadoEn" to FieldValue.serverTimestamp())).esperar()
+            }
+            Resultado.Exito(Unit)
+        } catch (e: TimeoutCancellationException) {
+            Resultado.Error("Sin conexión: el mensaje se enviará cuando vuelva la señal.")
+        } catch (e: FirebaseFirestoreException) {
+            Resultado.Error(if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED)
+                "Ya no puedes escribir en este grupo." else "No se pudo enviar el mensaje.")
+        } catch (e: Exception) {
+            Resultado.Error("No se pudo enviar el mensaje.")
+        }
+    }
 
     private fun punto(v: Any?): Punto? {
         val m = v as? Map<*, *> ?: return null

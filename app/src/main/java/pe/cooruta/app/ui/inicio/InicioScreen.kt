@@ -1,6 +1,9 @@
 package pe.cooruta.app.ui.inicio
 
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.rounded.Group
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -53,7 +56,7 @@ import pe.cooruta.app.ui.theme.Coo
 
 /** Pestañas de la barra inferior. */
 // INICIAR va al centro de la barra: viaje en curso (conductor) o seguimiento de la reserva (pasajero).
-enum class Pestana(val titulo: String) { BUSCAR("Buscar"), SOLICITUDES("Solicitudes"), INICIAR("Iniciar"), VIAJES("Mis viajes"), CONDUCTORES("Mis conductores"), PERFIL("Perfil") }
+enum class Pestana(val titulo: String) { BUSCAR("Buscar"), SOLICITUDES("Solicitudes"), INICIAR("Iniciar"), VIAJES("Mis viajes"), CONDUCTORES("Mis conductores"), PERFIL("Perfil"), GRUPOS("Grupos") }
 
 /**
  * Menú principal: TopAppBar, NavigationBar (Buscar · Mis viajes · Perfil) y
@@ -81,7 +84,11 @@ fun InicioScreen(
     // Conductor: «Mis rutas» y «Rutas» se fusionaron en la primera pestaña.
     // Pasajero: Perfil va arriba (icono) y en su lugar está «Mis conductores».
     // Perfil va arriba (con la campana) para ambos roles.
-    val pestanas = if (esConductor) listOf(Pestana.BUSCAR, Pestana.INICIAR, Pestana.SOLICITUDES) else listOf(Pestana.BUSCAR, Pestana.SOLICITUDES, Pestana.INICIAR, Pestana.VIAJES)
+    // Grupos (estilo WhatsApp) tiene su propia pestaña en ambos roles.
+    val pestanas = if (esConductor) listOf(Pestana.BUSCAR, Pestana.INICIAR, Pestana.SOLICITUDES, Pestana.GRUPOS) else listOf(Pestana.BUSCAR, Pestana.SOLICITUDES, Pestana.INICIAR, Pestana.VIAJES, Pestana.GRUPOS)
+    var intentoGrupos by remember { mutableStateOf(0) }
+    val chatsGrupos by remember(intentoGrupos) { pe.cooruta.app.data.repositorio.GrupoRepositorio().chatsEnVivo() }.collectAsStateWithLifecycle(null)
+    val avisosDeGrupos = avisosGrupos(chatsGrupos)
     val ctxAvisos = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) { pe.cooruta.app.AvisosLocales.actualizarNoLeidos(ctxAvisos) }
     val noLeidos by pe.cooruta.app.AvisosLocales.noLeidos.collectAsStateWithLifecycle()
@@ -163,6 +170,9 @@ fun InicioScreen(
                     Pestana.VIAJES -> IconoRuta(color = colorIcono, lleno = activo)
                     Pestana.PERFIL -> IconoPersona(color = colorIcono, lleno = activo)
                     Pestana.CONDUCTORES -> pe.cooruta.app.ui.componentes.IconoEstrella(color = colorIcono, lleno = activo)
+                    Pestana.GRUPOS -> BadgedBox(badge = {
+                        if (avisosDeGrupos > 0) Badge(containerColor = Coo.RojoDestino) { Text("$avisosDeGrupos") }
+                    }) { pe.cooruta.app.ui.componentes.IconoM(if (activo) Icons.Rounded.Group else Icons.Outlined.Group, colorIcono, 24.dp) }
                 }
             }
         }
@@ -206,6 +216,13 @@ fun InicioScreen(
             )
             Pestana.CONDUCTORES -> MisConductoresPestana(
                 alAvisar = alAvisar,
+                modifier = Modifier.fillMaxSize().padding(relleno)
+            )
+            Pestana.GRUPOS -> GruposPestana(
+                chats = chatsGrupos,
+                alReintentar = { intentoGrupos++ },
+                alAvisar = alAvisar,
+                alBuscar = if (esConductor) null else ({ pestana = Pestana.BUSCAR }),
                 modifier = Modifier.fillMaxSize().padding(relleno)
             )
             Pestana.PERFIL -> PerfilPestana(
