@@ -1289,3 +1289,45 @@ exports.responderInvitacionGrupo = onCall(async (req) => {
     `${nombre(await nombreDe(uid), "Alguien")} aceptó tu invitación.`);
   return { ok: true, nombre: r.nombre };
 });
+
+// ------------------------------------------------------------ chat de grupos y administradores
+
+const nombrePropio = (s) => String(s).toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+
+/**
+ * Chat de grupo: avisa a los demás integrantes activos (salvo si hay un bloqueo entre ellos).
+ * Una sola notificación por grupo que se va reemplazando; la app no avisa si ese chat está abierto.
+ */
+exports.avisosChatGrupo = onDocumentCreated("grupos/{gid}/mensajes/{mid}", async (event) => {
+  const m = event.data?.data();
+  if (!m) return;
+  const gid = event.params.gid;
+  const [g, activos] = await Promise.all([refGrupo(gid).get(),
+    refGrupo(gid).collection("miembros").where("estado", "==", "activo").get()]);
+  if (!g.exists) return;
+  const autor = nombrePropio(nombre(m.autorNombre, "Alguien").trim().split(/\s+/)[0]);
+  const texto = `${autor}: ${String(m.texto ?? "").slice(0, 300)}`;
+  const destinos = activos.docs.map((d) => d.id).filter((uid) => uid !== m.autorId);
+  await Promise.all(destinos.map(async (uid) => {
+    if (await hayBloqueo(uid, m.autorId)) return;
+    await avisar(uid, `grupo_${gid}_msg`, nombre(g.data().nombre, "Tu grupo"), texto);
+  }));
+});
+
+/** Un administrador nombra a otro integrante activo como administrador, o le quita el cargo. */
+exports.nombrarAdminGrupo = onCall(async (req) => {
+  const uid = exigirSesion(req);
+  const gid = idGrupo(req.data?.grupoId);
+  const otro = idPersona(req.data?.uid);
+  const admin = req.data?.admin !== false;
+  if (otro === uid) throw new HttpsError("invalid-argument", "Elige a otro integrante del grupo.");
+  const g = await exigirAdmin(gid, uid);
+  await db.runTransaction(async (tx) => {
+    const m = (await tx.get(refMiembro(gid, otro))).data();
+    if (!m || m.estado !== "activo") throw new HttpsError("not-found", "Esta persona ya no está en el grupo.");
+    tx.update(refMiembro(gid, otro), { rol: admin ? "admin" : "miembro" });
+  });
+  await avisar(otro, `grupo_${gid}_admin`, admin ? `Ahora administras ${g.nombre}` : `Ya no administras ${g.nombre}`,
+    admin ? "Un administrador te dio el cargo." : "Sigues en el grupo como integrante.");
+  return { ok: true };
+});

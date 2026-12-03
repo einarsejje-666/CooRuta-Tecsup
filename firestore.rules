@@ -208,6 +208,23 @@ service cloud.firestore {
                     && get(/databases/$(database)/documents/grupos/$(gid)/miembros/$(request.auth.uid)).data.estado == 'activo';
         allow write: if false;
       }
+      // Chat del grupo (estilo WhatsApp): solo integrantes activos; el nombre debe ser el suyo en el grupo.
+      // No se edita ni se borra.
+      match /mensajes/{mid} {
+        function yoEnGrupo() { return get(/databases/$(database)/documents/grupos/$(gid)/miembros/$(request.auth.uid)).data; }
+        function activoEnGrupo() {
+          return exists(/databases/$(database)/documents/grupos/$(gid)/miembros/$(request.auth.uid)) && yoEnGrupo().estado == 'activo';
+        }
+        allow read: if autenticado() && activoEnGrupo();
+        allow create: if autenticado() && activoEnGrupo()
+                      && request.resource.data.keys().hasOnly(['autorId', 'autorNombre', 'texto', 'creadoEn'])
+                      && request.resource.data.autorId == request.auth.uid
+                      && request.resource.data.autorNombre == yoEnGrupo().get('nombre', '')
+                      && request.resource.data.texto is string
+                      && request.resource.data.texto.size() > 0 && request.resource.data.texto.size() <= 1000
+                      && request.resource.data.creadoEn == request.time;
+        allow update, delete: if false;
+      }
     }
     match /enlacesGrupo/{codigo} {
       allow read, write: if false;
