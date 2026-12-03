@@ -261,7 +261,12 @@ fun BuscarPestana(
                     )
                 }
             }
-            else -> LazyColumn(
+            else -> {
+            // Frases de Gemini por ruta (se piden para las primeras coincidencias, en su orden).
+            val textosIa = (ia as? EstadoExplicaciones.Listas)?.textos.orEmpty()
+            val explicacionesIa = estado.coincidencias.take(OPCIONES_IA)
+                .mapIndexedNotNull { i, c -> textosIa.getOrNull(i)?.let { c.ruta.id to it } }.toMap()
+            LazyColumn(
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -269,7 +274,7 @@ fun BuscarPestana(
                     Text("${lista.size} ${if (lista.size == 1) "ruta coincide" else "rutas coinciden"} con tu trayecto · en vivo",
                         color = Coo.TextoTenue, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     estado.errorSolicitudes?.let { Text(it, color = Coo.RojoError, fontSize = 13.sp) }
-                    // IA pausada: no se muestra ningún aviso.
+                    EstadoIa(ia, alReintentar = vm::reintentarIa)
                 }
                 itemsIndexed(lista, key = { _, c -> c.ruta.id }) { i, c ->
                     Casilla(
@@ -282,12 +287,13 @@ fun BuscarPestana(
                         comunidad = estado.comunidadDe(c.ruta.conductorId),
                         favorito = c.ruta.conductorId in conductores.ids,
                         alPulsar = { elegida = c.ruta.id },
-                        explicacion = null,
+                        explicacion = explicacionesIa[c.ruta.id],
                         miOrigen = estado.trayecto?.origenPunto,
                         miDestino = estado.trayecto?.destinoPunto,
                         alVerPerfil = { perfilAbierto = c.ruta.conductorId }
                     )
                 }
+            }
             }
         }
         }

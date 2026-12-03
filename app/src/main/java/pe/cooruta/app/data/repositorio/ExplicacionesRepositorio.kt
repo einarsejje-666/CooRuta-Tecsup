@@ -28,13 +28,13 @@ data class ResumenOpcion(
     val empresa: String = ""
 )
 
-/** Modelo estable de la Gemini Developer API disponible sin facturación (plan Spark). */
+/** Modelo de Gemini en Vertex AI (el proyecto está en Blaze; se factura por uso). */
 private const val MODELO_IA = "gemini-3.5-flash-lite"
 private const val ESPERA_IA_MS = 20_000L
 
-// Firebase AI Logic: sin clave de Gemini en el APK; las llamadas pasan por Firebase y App Check.
+// Firebase AI Logic con Vertex AI: sin clave de Gemini en el APK; las llamadas pasan por Firebase y App Check.
 private val modeloIa by lazy {
-    Firebase.ai(backend = GenerativeBackend.googleAI())
+    Firebase.ai(backend = GenerativeBackend.vertexAI(location = "global"))
         .generativeModel(modelName = MODELO_IA, generationConfig = generationConfig { temperature = 0.2f })
 }
 

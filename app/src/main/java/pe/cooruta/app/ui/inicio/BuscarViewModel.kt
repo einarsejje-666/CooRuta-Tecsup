@@ -451,8 +451,8 @@ class BuscarViewModel(
                     LugaresRepositorio(
                         recientesDao = CooRutaBaseDatos.obtener(app).lugaresRecientes()
                     ),
-                    // IA pausada por ahora (la API de Gemini aún no responde en el proyecto). Para activarla: !BuildConfig.EMULADOR
-                    ExplicacionesRepositorio(habilitada = false)
+                    // Gemini (Firebase AI Logic) explica cada opción; con los emuladores locales queda apagada.
+                    ExplicacionesRepositorio(habilitada = !BuildConfig.EMULADOR)
                 )
             }
         }
